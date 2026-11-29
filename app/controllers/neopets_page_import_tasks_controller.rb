@@ -1,6 +1,10 @@
 class NeopetsPageImportTasksController < ApplicationController
   include ActionView::Helpers::TextHelper
 
+  # The flash lives in the session cookie, which can only hold about 4KB, so
+  # we only name this many unknown items and summarize the rest.
+  MAX_UNKNOWN_ITEM_NAMES = 10
+
   before_action :authenticate_user!
 
   before_action :require_source, only: [:create]
@@ -42,7 +46,7 @@ class NeopetsPageImportTasksController < ApplicationController
 
     unless results[:unknown_item_names].empty?
       messages << tt('unknown_items',
-                     item_names: results[:unknown_item_names].to_sentence,
+                     item_names: unknown_item_names_sentence(results[:unknown_item_names]),
                      count: results[:unknown_item_names].size)
     end
 
@@ -67,6 +71,14 @@ class NeopetsPageImportTasksController < ApplicationController
 
   def tt(key, params={})
     t("neopets_page_import_tasks.create.#{key}", **params)
+  end
+
+  def unknown_item_names_sentence(names)
+    return names.to_sentence if names.size <= MAX_UNKNOWN_ITEM_NAMES
+
+    shown = names.first(MAX_UNKNOWN_ITEM_NAMES)
+    others = tt('unknown_items_others', count: names.size - shown.size)
+    (shown + [others]).to_sentence
   end
 
   def require_source

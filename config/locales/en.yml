@@ -425,6 +425,9 @@ en:
         other: "We also found %{count} items we didn't recognize: %{item_names}.
           Please model them for us and we'll update our database instantly.
           Thanks!"
+      unknown_items_others:
+        one: 1 other
+        other: "%{count} others"
       next_page: Now grab page %{next_index} the same way, and paste it below.
       done: That was the last page of your Neopets %{name}.
       parse_error:
