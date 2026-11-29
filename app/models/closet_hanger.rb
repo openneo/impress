@@ -7,7 +7,11 @@ class ClosetHanger < ApplicationRecord
   delegate :log_trade_activity, to: :user
 
   validates :item_id, :uniqueness => {:scope => [:user_id, :owned, :list_id]}
-  validates :quantity, :numericality => {:greater_than => 0}
+  # The quantity column is a signed 4-byte integer, so cap it there: otherwise
+  # a huge quantity passes validation, then raises a RangeError on save.
+  MAX_QUANTITY = 2**31 - 1
+  validates :quantity, :numericality => {:greater_than => 0,
+    :less_than_or_equal_to => MAX_QUANTITY}
   validates_presence_of :item, :user
 
   validate :list_belongs_to_user

@@ -76,6 +76,20 @@ RSpec.describe ClosetHangersController, :account_data, type: :controller do
     end
   end
 
+  describe "PUT #update with a quantity too large to store" do
+    it "responds with a validation error and leaves the hanger alone" do
+      put :update, format: :json, params: {
+        user_id: user.id,
+        id: hanger.id,
+        closet_hanger: {quantity: "9999999999"},
+      }
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(JSON.parse(response.body)["errors"]).to be_present
+      expect(hanger.reload.quantity).to eq 1
+    end
+  end
+
   describe "GET #index for another user's lists" do
     let(:trading) { ClosetVisibility[:trading].id }
     let(:public_vis) { ClosetVisibility[:public].id }

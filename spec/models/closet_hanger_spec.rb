@@ -47,6 +47,23 @@ RSpec.describe ClosetHanger do
     end
   end
 
+  describe 'quantity' do
+    it 'is invalid, not a database error, when too large for the column' do
+      hanger = user.closet_hangers.build(item: item, owned: true,
+                                         quantity: 9_999_999_999)
+
+      expect(hanger.save).to be false
+      expect(hanger.errors[:quantity]).to be_present
+    end
+
+    it 'allows the largest quantity the column can hold' do
+      hanger = user.closet_hangers.build(item: item, owned: true,
+                                         quantity: ClosetHanger::MAX_QUANTITY)
+
+      expect(hanger.save).to be true
+    end
+  end
+
   def create_user(name)
     auth_user = AuthUser.create!(
       name: name,
