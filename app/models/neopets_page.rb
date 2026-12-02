@@ -191,6 +191,11 @@ class NeopetsPage
 
     def parse(source)
       data = JSON.parse(source)
+      # Valid JSON isn't necessarily the response we asked for: if the user
+      # pasted something else, like a bare array, treat it as a parse error.
+      unless data.is_a?(Hash)
+        raise ParseError, "expected a JSON object, got #{data.class}"
+      end
       {
         items: @parse_items.call(data),
         # The JSON response doesn't say which page it represents, so we leave

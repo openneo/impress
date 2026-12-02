@@ -32,6 +32,30 @@ RSpec.describe NeopetsPageImportTasksController, :account_data, type: :controlle
   end
 
   describe "POST #create" do
+    def import_closet(source)
+      post :create, params: {
+        page_type: "closet",
+        expected_index: 1,
+        neopets_page: {source:},
+        neopets_page_import_task: {list_id: "true"},
+      }
+    end
+
+    it "shows the parse error when the closet JSON isn't an object" do
+      import_closet('[{"obj_info_id": 1}]')
+
+      expect(response).to have_http_status(:ok)
+      expect(response).to render_template(:new)
+      expect(flash[:alert]).to be_present
+    end
+
+    it "shows the parse error when the closet source isn't JSON" do
+      import_closet("<html></html>")
+
+      expect(response).to render_template(:new)
+      expect(flash[:alert]).to be_present
+    end
+
     it "names every unknown item when there are only a few" do
       import_gallery_with_unknown_items(3)
 
