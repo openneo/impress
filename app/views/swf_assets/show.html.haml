@@ -32,5 +32,7 @@
         -# Show a fallback image, for users with JS disabled. Lazy-load it, so
         -# the browser won't bother to load it if it's not used.
         = image_tag @swf_asset.image_url, id: "fallback", alt: "", loading: "lazy"
-    - else
+    - elsif @swf_asset.image_url.present?
       = image_tag @swf_asset.image_url, alt: "", id: "asset-image"
+    -# Otherwise, we have no image for this asset (e.g. it's not converted to
+    -# HTML5, and we never saved a legacy image), so leave the page empty.
