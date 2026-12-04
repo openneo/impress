@@ -1,7 +1,7 @@
 require_relative '../../../rails_helper'
 
 RSpec.describe Item::Search::Query do
-	fixtures :items, :colors, :species
+	fixtures :items, :colors, :species, :zones
 
 	describe ".from_params" do
 		describe "fits filter with an alt style" do
@@ -43,6 +43,37 @@ RSpec.describe Item::Search::Query do
 
 				expect(results).to include(other_item)
 				expect(results).not_to include(fitting_item)
+			end
+		end
+	end
+
+	describe ".from_text" do
+		describe "restricts filter" do
+			# The straw hat restricts zone 28 (Body Drippings), among others.
+			let(:restricting_item) { items(:straw_hat) }
+			let(:other_item) { items(:birthday_bg) } # restricts nothing
+
+			def results_for(text)
+				Item::Search::Query.from_text(text).results.to_a
+			end
+
+			it "includes only items that restrict the zone, when positive" do
+				expect(results_for("restricts:bodydrippings")).
+					to contain_exactly(restricting_item)
+			end
+
+			it "excludes items that restrict the zone, when negative" do
+				expect(results_for("-restricts:bodydrippings")).
+					to contain_exactly(other_item)
+			end
+
+			it "matches no items for an unknown zone, when positive" do
+				expect(results_for("restricts:notazone")).to be_empty
+			end
+
+			it "matches all items for an unknown zone, when negative" do
+				expect(results_for("-restricts:notazone")).
+					to contain_exactly(restricting_item, other_item)
 			end
 		end
 	end

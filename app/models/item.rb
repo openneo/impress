@@ -101,11 +101,16 @@ class Item < ApplicationRecord
   }
   scope :restricts, ->(zone_label) {
     zone_ids = Zone.matching_label(zone_label).map(&:id)
+    # If no zone matches, no item can restrict it.
+    next none if zone_ids.empty?
     condition = zone_ids.map { '(SUBSTR(items.zones_restrict, ?, 1) = "1")' }.join(' OR ')
     where(condition, *zone_ids)
   }
   scope :not_restricts, ->(zone_label) {
     zone_ids = Zone.matching_label(zone_label).map(&:id)
+    # If no zone matches, no item restricts it, so they all pass. (Without
+    # this, we'd build the invalid SQL `NOT ()`.)
+    next all if zone_ids.empty?
     condition = zone_ids.map { '(SUBSTR(items.zones_restrict, ?, 1) = "1")' }.join(' OR ')
     where("NOT (#{condition})", *zone_ids)
   }
