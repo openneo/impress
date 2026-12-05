@@ -45,6 +45,20 @@ RSpec.describe Item::Search::Query do
 				expect(results).not_to include(fitting_item)
 			end
 		end
+
+		describe "user_closet_hanger_ownership filter" do
+			def params_for(value)
+				{"0" => {key: "user_closet_hanger_ownership", value: value}}
+			end
+
+			["true", "false"].each do |value|
+				it "raises a search error when logged out (value=#{value})" do
+					expect {
+						Item::Search::Query.from_params(params_for(value), nil)
+					}.to raise_error(Item::Search::Error)
+				end
+			end
+		end
 	end
 
 	describe ".from_text" do

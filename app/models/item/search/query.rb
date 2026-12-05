@@ -176,6 +176,9 @@ class Item
               Filter.not_fits_pet_type(pet_type)
           end
         when 'user_closet_hanger_ownership'
+          if user.nil?
+            raise_search_error "not_logged_in"
+          end
           case value
           when 'true'
             is_positive ?
