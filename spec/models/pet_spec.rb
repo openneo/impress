@@ -651,6 +651,39 @@ RSpec.describe Pet, type: :model do
       end
     end
 
+    context "when another request saves the same new pet first" do
+      before do
+        # Model the pet once, so its pet type and state already exist, then
+        # forget the pet itself.
+        Pet.load("thyassa").save!
+        Pet.delete_all
+      end
+
+      it "saves onto the other request's pet instead of crashing" do
+        pet = Pet.load("thyassa")
+        other_pet = Pet.load("thyassa")
+        expect(pet).to be_new_record
+        other_pet.save!
+
+        expect { pet.save! }.not_to raise_error
+        expect(Pet.where(name: "thyassa").count).to eq 1
+        expect(Pet.find_by!(name: "thyassa").pet_type).to eq pet.pet_type
+      end
+
+      it "still saves the loaded data from inside a contribution" do
+        auth_user = AuthUser.create!(name: "race-tester",
+          email: "race-tester@example.com", password: "password123",
+          password_confirmation: "password123")
+        user = User.create!(name: "race-tester", auth_server_id: 1,
+                            remote_id: auth_user.id)
+        pet = Pet.load("thyassa")
+        Pet.load("thyassa").save!
+
+        expect { user.contribute!(pet) }.not_to raise_error
+        expect(Pet.where(name: "thyassa").count).to eq 1
+      end
+    end
+
     context "when modeling is disabled" do
       before { allow(Rails.configuration).to receive(:modeling_enabled) { false } }
 
