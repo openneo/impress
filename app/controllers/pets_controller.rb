@@ -6,8 +6,7 @@ class PetsController < ApplicationController
 
   def load
     raise Neopets::CustomPets::PetNotFound unless params[:name]
-    @pet = Pet.load(params[:name])
-    points = contribute(current_user, @pet)
+    @pet, points = load_and_contribute(params[:name])
     
     respond_to do |format|
       format.html do
@@ -22,6 +21,22 @@ class PetsController < ApplicationController
   end
   
   protected
+
+  # If another request models the same new records while we're loading ours
+  # (e.g. a double-submitted form, or two pets wearing the same new item), our
+  # insert can hit a unique index. By then their records exist, so loading the
+  # pet again picks them up. Try once more, then give up.
+  def load_and_contribute(name)
+    attempts = 0
+    begin
+      pet = Pet.load(name)
+      [pet, contribute(current_user, pet)]
+    rescue ActiveRecord::RecordNotUnique
+      attempts += 1
+      retry if attempts < 2
+      raise
+    end
+  end
 
   def contribute(user, pet)
     if user.present?
