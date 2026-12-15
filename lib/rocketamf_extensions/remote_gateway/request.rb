@@ -27,7 +27,7 @@ module RocketAMFExtensions
         
         first_message_data = HashWithIndifferentAccess.new(result.messages[0].data)
         if first_message_data.respond_to?(:[]) && first_message_data[:code] == ERROR_CODE
-          raise RocketAMF::AMFError.new(first_message_data)
+          raise AMFError.new(first_message_data)
         end
         
         # HACK: Older items in Neopets' database have Windows-1250 encoding,
