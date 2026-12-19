@@ -17,6 +17,52 @@ RSpec.describe Color do
 		end
 	end
 
+	describe ".find_or_create_placeholder!" do
+		before { allow(DiscordNotifier).to receive(:notify_placeholder_color) }
+
+		it("returns the color if we have it, without notifying") do
+			expect(Color.find_or_create_placeholder!(colors(:blue).id)).
+				to eq colors(:blue)
+			expect(DiscordNotifier).not_to have_received(:notify_placeholder_color)
+		end
+
+		describe "for a color we don't have" do
+			subject(:color) { Color.find_or_create_placeholder!(12345) }
+
+			it("creates it, with a placeholder name") do
+				expect(color).to be_persisted
+				expect(color.id).to eq 12345
+				expect(color.name).to eq "color 12345"
+				expect(color.human_name).to eq "Color 12345"
+				expect(color).to be_placeholder_name
+				expect(color.basic).to be false
+				expect(color.standard).to be false
+			end
+
+			it("notifies Discord, so a human can name it") do
+				color
+				expect(DiscordNotifier).to have_received(:notify_placeholder_color).
+					with(color).once
+			end
+
+			it("uses the other request's color if it creates it first, " +
+				"without notifying") do
+				Color.create!(id: 12345, name: "color 12345", basic: false,
+					standard: false)
+				allow(Color).to receive(:find_by).and_call_original
+				allow(Color).to receive(:find_by).with(id: 12345).and_return(nil)
+				expect(color).to eq Color.find(12345)
+				expect(DiscordNotifier).not_to have_received(:notify_placeholder_color)
+			end
+
+			it("only notifies once") do
+				color
+				Color.find_or_create_placeholder!(12345)
+				expect(DiscordNotifier).to have_received(:notify_placeholder_color).once
+			end
+		end
+	end
+
 	describe ".param_to_id" do
 		it("looks up by name") do
 			expect(Color.param_to_id("blue")).to eq colors(:blue).id

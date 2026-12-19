@@ -127,6 +127,8 @@ class PetType::RainbowPoolImport
       brush = brush_for(color_id, name, existing_pb_item_name: color&.pb_item_name)
       if color.nil?
         create_color!(color_id, name, brush)
+      elsif color.placeholder_name?
+        name_placeholder_color!(color, name, brush)
       elsif brush
         fill_in_brush_info!(color, brush)
       end
@@ -151,6 +153,29 @@ class PetType::RainbowPoolImport
     @colors_by_id[color.id] = color
     @result.new_colors << color
     @log.call "🎨 Created new color: #{color.human_name} (##{color.id})"
+  end
+
+  # Modeling a Pet Style creates its color with a placeholder name, if we don't
+  # have it yet (see `Color.find_or_create_placeholder!`). If the Rainbow Pool
+  # lists it, use its name instead, and treat it as new, so a human checks it.
+  def name_placeholder_color!(color, name, brush)
+    if Color.where(name: name.downcase).where.not(id: color.id).exists?
+      warn_occasionally "Not naming color ##{color.id} #{name.inspect}: " +
+        "we already have a color by that name, with a different ID",
+        key: ["color_name_conflict", color.id], color: { id: color.id, name: }
+      return
+    end
+
+    color.name = name.downcase
+    if brush
+      color.pb_item_name = brush[:name] if color.pb_item_name.blank?
+      if color.pb_item_thumbnail_url.blank?
+        color.pb_item_thumbnail_url = brush[:image_url]
+      end
+    end
+    color.save!
+    @result.new_colors << color
+    @log.call "🎨 Named placeholder color: #{color.human_name} (##{color.id})"
   end
 
   # Fill in paint brush info, but don't overwrite anything a human set.

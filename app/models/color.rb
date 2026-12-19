@@ -41,6 +41,37 @@ class Color < ApplicationRecord
     end
   end
 
+  # Pet Styles can come in colors that aren't real pet colors, which the
+  # Rainbow Pool doesn't list (like #122, as of Dec 2026), and Neopets doesn't
+  # tell us their names. So when we model a style in a color we don't have, we
+  # create it with a placeholder name like "color 122", and ask a human (via
+  # Discord) to name it. If the Rainbow Pool lists it someday, its import will
+  # replace the placeholder name for us.
+  def self.placeholder_name_for(id)
+    "color #{id}"
+  end
+
+  def placeholder_name?
+    name == Color.placeholder_name_for(id)
+  end
+
+  # Find the color with this ID, or create a placeholder for it (see above).
+  def self.find_or_create_placeholder!(id)
+    find_by(id:) || begin
+      # If another request creates it first, use theirs.
+      color = create_or_find_by!(id:) do |color|
+        color.name = placeholder_name_for(id)
+        color.basic = false
+        color.standard = false
+      end
+      if color.previously_new_record?
+        Rails.logger.info "Created placeholder color: #{color.human_name} (##{id})"
+        DiscordNotifier.notify_placeholder_color(color)
+      end
+      color
+    end
+  end
+
   def self.param_to_id(param)
     param.match?(/\A\d+\Z/) ? param.to_i : find_by_name!(param).id
   end

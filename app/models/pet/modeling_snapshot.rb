@@ -52,6 +52,14 @@ class Pet::ModelingSnapshot
       raise Pet::UnexpectedDataFormat unless @custom_pet[:alt_color]
 
       id = @custom_pet[:alt_style].to_i
+
+      # Styles can come in colors that aren't real pet colors, which we might
+      # not have yet. Our database requires the color to exist, so make a
+      # placeholder for it if needed.
+      alt_color_id = @custom_pet[:alt_color].to_i
+      raise Pet::UnexpectedDataFormat unless alt_color_id > 0
+      Color.find_or_create_placeholder!(alt_color_id)
+
       AltStyle.find_or_initialize_by(id:).tap do |alt_style|
         pet_name = @custom_pet[:name]
 
@@ -61,7 +69,7 @@ class Pet::ModelingSnapshot
         # Assign new attributes and assets
         new_asset_ids = alt_style_assets.map(&:remote_id).sort
         alt_style.assign_attributes(
-          color_id: @custom_pet[:alt_color].to_i,
+          color_id: alt_color_id,
           species_id: @custom_pet[:species_id].to_i,
           body_id: @custom_pet[:body_id].to_i,
           swf_assets: alt_style_assets,

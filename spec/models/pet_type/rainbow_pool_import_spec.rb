@@ -155,6 +155,35 @@ RSpec.describe PetType::RainbowPoolImport do
     end
   end
 
+  context "for a color we only have a placeholder for" do
+    let!(:placeholder) do
+      Color.create!(id: 999, name: "color 999", basic: false, standard: false)
+    end
+
+    it "gives it the Rainbow Pool's name, and paint brush info" do
+      result = import([entry(999, "Birthday", "rp-birthday-chia")],
+        brushes: [birthday_brush])
+      placeholder.reload
+      expect(placeholder.name).to eq "birthday"
+      expect(placeholder.pb_item_name).to eq "Birthday Paint Brush"
+      expect(result.new_colors).to eq [placeholder]
+    end
+
+    it "notifies Discord, so a human can check the name" do
+      import([entry(999, "Birthday", "rp-birthday-chia")])
+      expect(DiscordNotifier).to have_received(:notify_new_colors).
+        with([placeholder])
+    end
+
+    it "doesn't take a name another color already has" do
+      result = import([entry(999, "Purple", "rp-birthday-chia")])
+      expect(placeholder.reload.name).to eq "color 999"
+      expect(result.new_colors).to be_empty
+      expect(Sentry).to have_received(:capture_message).
+        with(/we already have a color by that name/, anything).once
+    end
+  end
+
   context "for a color we have, without paint brush info" do
     let(:brush) do
       {item_id: 1, color_id: purple.id, name: "Purple Paint Brush",

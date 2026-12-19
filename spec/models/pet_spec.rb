@@ -618,6 +618,29 @@ RSpec.describe Pet, type: :model do
           end
         end
 
+        context "when the alt style's color is new to us" do
+          before do
+            Color.find_by_name!("Robot").destroy!
+            allow(DiscordNotifier).to receive(:notify_placeholder_color)
+          end
+          subject(:pet) { Pet.load("Majal_Kita") }
+
+          it("creates a placeholder color for it") do
+            pet
+            color = Color.find(62)
+            expect(color.name).to eq "color 62"
+            expect(DiscordNotifier).to have_received(:notify_placeholder_color).
+              with(color)
+          end
+
+          it("saves the pet and its alt style") do
+            expect { pet.save! }.not_to raise_error
+            expect(pet.alt_style).to be_persisted
+            expect(pet.alt_style.color_id).to eq 62
+            expect(pet.alt_style.full_name).to eq "Unnamed Color 62 Jetsam style"
+          end
+        end
+
         context "when an alt style with the same ID but different attributes already exists" do
           before do
             Pet.load("Blue_Jetsam").save!

@@ -2,8 +2,8 @@ require "net/http"
 
 # Sends notifications to Discord via incoming webhooks. Used to alert when our
 # Neologin cookie stops working, so the right people can rotate it, and when
-# the Rainbow Pool import finds a brand-new color, so someone can check its
-# settings.
+# we find a brand-new color (in the Rainbow Pool, or on a Pet Style), so
+# someone can check its settings.
 #
 # The webhook URL is read from NEOLOGIN_DISCORD_WEBHOOK_URL. If unset, we log
 # the would-be notification and move on — useful in dev/test, and avoids
@@ -38,6 +38,16 @@ module DiscordNotifier
     post(content:)
   end
 
+  def self.notify_placeholder_color(color)
+    content =
+      "🎨 **New color** found on a Pet Style: **#{color.human_name}** " \
+      "(##{color.id})! Neopets doesn't tell us its name there, so that's a " \
+      "placeholder: please give it a real name, and double-check our guess " \
+      "of `basic: false, standard: false`. (If the Rainbow Pool ever lists " \
+      "it, its import will fill in the name for us.)"
+    post(content:)
+  end
+
   def self.post(content:)
     url = ENV[WEBHOOK_ENV_VAR]
     if url.blank?
@@ -47,12 +57,15 @@ module DiscordNotifier
       return
     end
 
+    # Keep timeouts short: we sometimes notify from inside a user's request
+    # (e.g. modeling a pet whose style has a new color), and Net::HTTP's
+    # defaults are a minute each.
     uri = URI.parse(url)
-    response = Net::HTTP.post(
-      uri,
-      { content: }.to_json,
-      "Content-Type" => "application/json",
-    )
+    response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https",
+        open_timeout: 5, read_timeout: 5, write_timeout: 5) do |http|
+      http.post(uri.request_uri, { content: }.to_json,
+        "Content-Type" => "application/json")
+    end
     unless response.is_a?(Net::HTTPSuccess)
       Rails.logger.error(
         "[DiscordNotifier] webhook POST failed: #{response.code} #{response.body}"
