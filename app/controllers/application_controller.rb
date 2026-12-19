@@ -33,6 +33,14 @@ class ApplicationController < ActionController::Base
     ActionController::BadRequest,
     with: :on_bad_request
 
+  # Pages that only have an HTML template can't answer requests for other
+  # formats, like `/swf-assets/1.json` or an `Accept: application/json` client.
+  # That's the client asking for something we don't offer: answer 406, like
+  # Rails does for a `respond_to` without a matching format. A missing HTML
+  # template is still our bug, though, so let that one raise. So is a missing
+  # partial, which Rails wraps in an `ActionView::Template::Error`.
+  rescue_from ActionView::MissingTemplate, with: :on_missing_template
+
   def authenticate_user!
     redirect_to(new_auth_user_session_path) unless user_signed_in?
   end
@@ -76,6 +84,12 @@ class ApplicationController < ActionController::Base
 
   def on_bad_request
     render file: 'public/400.html', layout: false, status: :bad_request
+  end
+
+  def on_missing_template(error)
+    # A bare `raise` re-raises the original exception, wrapper and all.
+    raise if request.format.html? || $!.is_a?(ActionView::Template::Error)
+    head :not_acceptable
   end
 
   def on_db_timeout
