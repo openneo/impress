@@ -17,6 +17,15 @@ yarn:
     react-router 6.x: constructor injection via deserializeErrors() during SSR
     hydration. Only affects Framework/Data mode with manual SSR. We use
     declarative <BrowserRouter> with no SSR. Fixed only in v7 (major).
+  GHSA-x8j4-g9rr-8j87: >-
+    react-router 6.x: ReDoS in matchPath/matchRoutes trailing-slash handling.
+    We mount a declarative <BrowserRouter> with no <Routes>/<Route>/useRoutes
+    and never call matchPath/matchRoutes, so no route matching runs. Fixed
+    only in v7.18.3+ (major).
+  GHSA-7m2v-44vx-v55w: >-
+    react-router 6.x: open redirect via a tab character in redirect() paths.
+    Only affects Data/Framework/RSC modes. We use declarative <BrowserRouter>
+    and never call redirect(). Fixed only in v7.18.3+ (major).
 
 # JS advisories ignored only while they're reachable solely through
 # devDependencies. If one starts showing up in production dependencies, the
@@ -29,6 +38,14 @@ yarn:
 yarn_development:
   # @typescript-eslint's minimatch
   GHSA-g3hv-75wg-m249: "minimatch: globparts DoS. Dev-only (typescript-eslint)."
+  GHSA-c859-jr93-m5j4: >-
+    minimatch: escape() output can match more or less than the literal input.
+    Dev-only (typescript-eslint). Fixed only in minimatch 11.0.8 (major).
+  # eslint -> flat-cache -> rimraf's glob
+  GHSA-c6wh-w8c3-cv3g: >-
+    glob: absolute `ignore` patterns bypassed when root/cwd contains braces.
+    Dev-only (eslint's lint-cache cleanup, no attacker-controlled paths).
+    Fixed only in glob 14.0.6 (major, via an eslint upgrade).
 
 # Security news posts (by URL) we've already reviewed, so they stop being
 # reported while they're still inside the scan's lookback window.
