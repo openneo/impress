@@ -264,14 +264,26 @@ module Neopets::NCMall
 				check_styling_studio_error!(data)
 
 				begin
-					style_list(data.fetch(:styles)).
-						map { |s| s.slice(:oii, :name, :image, :limited) }
+					style_list(data.fetch(:styles)).map { |s|
+						s.slice(:oii, :name, :image, :limited).
+							merge(preview_image_hash: preview_image_hash(s[:preview]))
+					}
 				rescue KeyError => e
 					raise UnexpectedResponseFormat,
 						"missing field in Styling Studio tab #{tab} response: #{e.key}"
 				end
 			end
 		end
+	end
+
+	# Styles in tabs 1 & 2 have a `preview` image of a pet wearing the style,
+	# like `//pets.neopets.com/cp/kqbmlqdo/1/5.png`. Its image hash is a "sci"
+	# we can model the style from (see `AltStyle::StylingStudioModeling`).
+	# Return nil if it's missing or unexpected: it's a nice-to-have, so it
+	# shouldn't stop us importing the rest of the style's info.
+	def self.preview_image_hash(url)
+		return nil unless url.is_a?(String)
+		url.match(Neopets::RainbowPool::IMAGE_URL_PATTERN)&.[](1)
 	end
 
 	# Normalize a list of styles from a Styling Studio response. Neopets has

@@ -48,6 +48,18 @@ namespace "neopets:import" do
 
 			all_styles = styles_by_species_id.values.flatten(1)
 			all_styles += exclusives unless exclusives.nil?
+
+			# Model styles we don't have yet, from their preview images, so we can
+			# fill in their info below. If this fails, carry on with what we have.
+			begin
+				modeled = AltStyle::StylingStudioModeling.new(all_styles).run!
+				puts "Modeled #{modeled.size} new styles"
+			rescue => error
+				puts "⚠️  Failed to model new styles, skipping: #{error.message}"
+				Sentry.capture_exception(error,
+					tags: AltStyle::StylingStudioModeling::SENTRY_TAGS)
+			end
+
 			style_ids = all_styles.map { |s| s[:oii] }
 			style_records_by_id =
 				AltStyle.where(id: style_ids).to_h { |as| [as.id, as] }

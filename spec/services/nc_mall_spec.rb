@@ -144,36 +144,42 @@ RSpec.describe Neopets::NCMall, type: :model do
 					name: "Nostalgic Sponge Aisha",
 					image: "https://images.neopets.com/items/nostalgic_sponge_aisha.gif",
 					limited: false,
+					preview_image_hash: nil,
 				},
 				{
 					oii: 87966,
 					name: "Nostalgic Alien Aisha",
 					image: "https://images.neopets.com/items/nostalgic_alien_aisha.gif",
 					limited: false,
+					preview_image_hash: nil,
 				},
 				{
 					oii: 90031,
 					name: "Celebratory Anniversary Aisha",
 					image: "https://images.neopets.com/items/624dc08bcf.gif",
 					limited: true,
+					preview_image_hash: nil,
 				},
 				{
 					oii: 90050,
 					name: "Nostalgic Tyrannian Aisha",
 					image: "https://images.neopets.com/items/b225e06541.gif",
 					limited: true,
+					preview_image_hash: nil,
 				},
 				{
 					oii: 90338,
 					name: "Prismatic Pine: Christmas Aisha",
 					image: "https://images.neopets.com/items/3m182ff5.gif",
 					limited: true,
+					preview_image_hash: nil,
 				},
 				{
 					oii: 90348,
 					name: "Prismatic Tinsel: Christmas Aisha",
 					image: "https://images.neopets.com/items/4j29mb91.gif",
 					limited: true,
+					preview_image_hash: nil,
 				}
 			)
 		end
@@ -192,20 +198,32 @@ RSpec.describe Neopets::NCMall, type: :model do
 					name: "Super Nostalgic Blue Acara",
 					image: "https://images.neopets.com/items/6mlcm3p50.gif",
 					limited: true,
+					preview_image_hash: "kqbmlqdo",
 				},
 				{
 					oii: 90030,
 					name: "Celebratory Anniversary Acara",
 					image: "https://images.neopets.com/items/7b9c1c76d5.gif",
 					limited: false,
+					preview_image_hash: "tsh7lqg4",
 				},
 				{
 					oii: 94698,
 					name: "Prismatic Red: Celebratory Anniversary Acara",
 					image: "https://images.neopets.com/items/4t8safdp.gif",
 					limited: true,
+					preview_image_hash: "k7946zgx",
 				},
 			)
+		end
+
+		it "doesn't fail over a preview in a format we don't expect" do
+			stub_styles_request(tab: 1).to_return(
+				body: '{"success":true,"styles":[{"oii":96861,"name":"Super Nostalgic Blue Acara","image":"https:\/\/images.neopets.com\/items\/6mlcm3p50.gif","preview":"https:\/\/example.com\/nope.png","limited":true,"new":false}],"mode":"getAvailable"}',
+			)
+			stub_styles_request(tab: 2).to_return(empty_styles_response)
+
+			expect(styles.map { |s| s[:preview_image_hash] }).to eq [nil]
 		end
 
 		it "handles the NC Mall's odd API behavior for zero styles" do
