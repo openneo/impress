@@ -134,5 +134,12 @@ RSpec.describe LebronNCValues, type: :model do
 			subject(:value) { LebronNCValues.find_by_name("1 Large Neocola with Ice") }
 			it("raises NetworkError") { expect { value }.to raise_error(LebronNCValues::NetworkError) }
 		end
+
+		context "when the TLS handshake fails" do
+			before { stub_page_request.to_raise(OpenSSL::SSL::SSLError) }
+
+			subject(:value) { LebronNCValues.find_by_name("1 Large Neocola with Ice") }
+			it("raises NetworkError") { expect { value }.to raise_error(LebronNCValues::NetworkError) }
+		end
 	end
 end

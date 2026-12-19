@@ -3,13 +3,32 @@ require "async/barrier"
 require "async/http/internet/instance"
 
 module DTIRequests
+	# Raised when we can't reach the other server, or the connection fails
+	# partway through (e.g. a TLS handshake error, a reset, or an early EOF).
+	# These are usually intermittent, so callers can rescue this one class and
+	# try again later. The original error is kept as `cause`.
+	class ConnectionError < StandardError; end
+
+	# Roughly what async-http itself gives up on after retrying. We leave out
+	# the rest of SystemCallError, so that e.g. disk errors in a caller's block
+	# still surface as themselves.
+	CONNECTION_ERRORS = [
+		OpenSSL::SSL::SSLError, SocketError, IOError, Errno::ECONNREFUSED,
+		Errno::ECONNRESET, Errno::EPIPE, Errno::EHOSTUNREACH, Errno::ENETUNREACH,
+		Errno::ETIMEDOUT,
+	].freeze
+
 	class << self
 		def get(url, headers = [], &block)
-			Async::HTTP::Internet.get(url, ensure_headers(headers), &block)
+			wrap_connection_errors(url) do
+				Async::HTTP::Internet.get(url, ensure_headers(headers), &block)
+			end
 		end
 
 		def post(url, headers = [], body = nil, &block)
-			Async::HTTP::Internet.post(url, ensure_headers(headers), body, &block)
+			wrap_connection_errors(url) do
+				Async::HTTP::Internet.post(url, ensure_headers(headers), body, &block)
+			end
 		end
 
 		def load_many(max_at_once: 10)
@@ -26,6 +45,13 @@ module DTIRequests
 		end
 
 		private
+
+		def wrap_connection_errors(url)
+			yield
+		rescue *CONNECTION_ERRORS => error
+			raise ConnectionError,
+				"#{error.class}: #{error.message} (#{url.to_s.split("?").first})"
+		end
 
 		def ensure_headers(headers)
 			# To access Neopets.com, requests must have a User-Agent header that

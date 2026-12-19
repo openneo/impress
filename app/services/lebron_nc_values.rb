@@ -71,7 +71,7 @@ module LebronNCValues
 				end
 			rescue Async::TimeoutError => error
 				raise NetworkError, "Lebron timed out: #{error.message}"
-			rescue SocketError => error
+			rescue DTIRequests::ConnectionError => error
 				raise NetworkError, "Could not connected to Lebron: #{error.message}"
 			end
 		end

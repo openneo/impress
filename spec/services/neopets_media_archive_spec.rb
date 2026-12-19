@@ -98,5 +98,20 @@ RSpec.describe NeopetsMediaArchive do
 			expect(asset.load_manifest(save_changes: false)).to be_nil
 			expect(File.exist?(local_path)).to be false
 		end
+
+		[
+			OpenSSL::SSL::SSLError.new("tlsv1 alert internal error"),
+			EOFError.new("end of file reached"),
+			Errno::ECONNRESET.new,
+		].each do |connection_error|
+			it "returns nil without recording a status on #{connection_error.class}" do
+				stub_request(:get, manifest_url).to_raise(connection_error)
+
+				expect(asset.load_manifest(save_changes: false)).to be_nil
+				expect(asset.manifest_loaded_at).to be_nil
+				expect(asset.manifest_status_code).to be_nil
+				expect(File.exist?(local_path)).to be false
+			end
+		end
 	end
 end

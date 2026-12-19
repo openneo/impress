@@ -133,7 +133,7 @@ module Itemdb
 				end
 			rescue Async::TimeoutError => error
 				raise NetworkError, "itemdb timed out: #{error.message}"
-			rescue SocketError => error
+			rescue DTIRequests::ConnectionError => error
 				raise NetworkError, "Could not connect to itemdb: #{error.message}"
 			end
 		end

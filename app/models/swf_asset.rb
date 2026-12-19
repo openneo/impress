@@ -84,6 +84,12 @@ class SwfAsset < ApplicationRecord
       # again sometime, on the assumption that this is intermittent.
       Rails.logger.warn("Timed out loading manifest for asset #{id}")
       return nil
+    rescue DTIRequests::ConnectionError => error
+      # Same for a connection that fails or drops (e.g. a TLS handshake error
+      # from the origin's CDN): it's likely intermittent, so try again later.
+      Rails.logger.warn "Couldn't connect to load manifest for asset #{id}: " +
+        error.message
+      return nil
     rescue NeopetsMediaArchive::IncompleteResponse => error
       # Same for a response cut short: we didn't cache it, so a later try can
       # get the whole thing.
