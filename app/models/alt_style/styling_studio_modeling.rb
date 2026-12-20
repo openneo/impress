@@ -67,15 +67,24 @@ class AltStyle::StylingStudioModeling
     label = "#{style[:name]} (#{style[:oii]}, @#{style[:preview_image_hash]})"
     @log.call "Modeling new style: #{label}"
 
-    pet = Pet.load("@#{style[:preview_image_hash]}")
-    alt_style = pet.alt_style
+    # A preview isn't a real pet, and all we want from it is the style. So,
+    # unlike loading a pet, we don't touch its base pet type, or save a Pet
+    # record for it. That matters, because we often don't have the base pet
+    # type yet (e.g. for colors no one actually paints their pets), and we
+    # can't create it from here: the only body ID in the data is the style's.
+    # (We skip the items the preview is wearing, too: we'd model them as fitting
+    # the base pet type's body, but they're drawn on the style's.)
+    raise Pet::ModelingDisabled unless Rails.configuration.modeling_enabled
+    viewer_data = Neopets::CustomPets.fetch_viewer_data(
+      "@#{style[:preview_image_hash]}")
+    alt_style = Pet::ModelingSnapshot.new(viewer_data).alt_style
     if alt_style.nil?
       raise SkippedEntry, "its preview isn't wearing a style"
     elsif alt_style.id != style[:oii]
       raise SkippedEntry, "its preview is wearing style #{alt_style.id} instead"
     end
 
-    pet.save!
+    alt_style.save!
     alt_style
   rescue Pet::ModelingDisabled
     raise
