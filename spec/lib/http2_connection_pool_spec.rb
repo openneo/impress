@@ -1,6 +1,7 @@
 require "async"
 require "async/http"
 require "protocol/http/body/writable"
+require "protocol/http2/server"
 
 # DTIRequests shares one long-lived async-http client per host (via
 # `Async::HTTP::Internet.instance`), so concurrent requests multiplex streams
@@ -95,6 +96,69 @@ RSpec.describe "HTTP/2 connection pooling" do
 			end
 			server_task&.stop
 			bound&.close
+		end
+	end
+
+	# A second way to get the same error, in protocol-http2 < 0.29.3: if we close
+	# a response without reading its body (e.g. we raise on a 404), and the rest
+	# of the body then arrives in a single DATA frame that also ends the stream,
+	# the stream was closed twice, and so released its connection twice. That
+	# used up the release of some *other* request on the same connection, which
+	# then raised "Trying to reuse unacquired resource".
+	#
+	# Async::HTTP::Server always ends streams with a separate empty frame, so we
+	# need a lower-level server to send the frames that trigger this.
+	it "releases the connection only once for a response we abandon" do
+		stream_class = Class.new(Protocol::HTTP2::Stream) do
+			def process_headers(frame)
+				path = super.to_h[":path"]
+				Async do
+					if path == "/abandoned"
+						# Send the body late, once the client has closed the response.
+						send_headers([[":status", "404"]])
+						sleep 0.05
+					else
+						# Finish after the abandoned response does, and all at once.
+						sleep 0.15
+						send_headers([[":status", "200"]])
+					end
+					send_data("body", Protocol::HTTP2::END_STREAM)
+				end
+			end
+		end
+		server_class = Class.new(Protocol::HTTP2::Server) do
+			define_method(:create_stream) do |id|
+				super(id) { stream_class.create(self, id) }
+			end
+		end
+
+		Sync do |task|
+			listener = TCPServer.new("127.0.0.1", 0)
+			server_task = task.async do
+				socket = listener.accept
+				server = server_class.new(Protocol::HTTP2::Framer.new(IO::Stream(socket)))
+				server.read_connection_preface([])
+				server.read_frame until server.closed?
+			rescue EOFError, Errno::ECONNRESET
+				# The client hung up, because the test is over.
+			end
+
+			client = client_class.new(Async::HTTP::Endpoint.parse(
+				"http://127.0.0.1:#{listener.local_address.ip_port}", protocol:))
+
+			task.with_timeout(5) do
+				client.get("/abandoned").close
+				other_body = task.async { client.get("/other").read }
+				expect(other_body.wait).to eq("body")
+				expect(client.pool.resources.values).to eq([0])
+			end
+		ensure
+			begin
+				task.with_timeout(1) { client&.close }
+			rescue Async::TimeoutError
+			end
+			server_task&.stop
+			listener&.close
 		end
 	end
 end
