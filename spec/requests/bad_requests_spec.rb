@@ -77,4 +77,24 @@ RSpec.describe "Malformed requests", type: :request do
     get "/items.json", params: {q: {"0" => {key: "name", value: "frost"}}}
     expect(response).to have_http_status(:ok)
   end
+
+  it "answers 400 for item release weeks that aren't real weeks" do
+    ["2026", "2026-W99", "2026-W00", "2026-W51'", "nonsense"].each do |week|
+      get "/items/latest.json", params: {week: week}
+      expect(response).to have_http_status(:bad_request), "for week #{week}"
+    end
+  end
+
+  it "answers 400 for an item release week that isn't a string" do
+    get "/items/latest.json", params: {week: {"0" => "2026-W51"}}
+    expect(response).to have_http_status(:bad_request)
+  end
+
+  it "still shows item release weeks, in either case" do
+    ["2026-W51", "2026-w51"].each do |week|
+      get "/items/latest.json", params: {week: week}
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body["week_start"]).to eq("2026-12-14")
+    end
+  end
 end

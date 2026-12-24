@@ -155,8 +155,7 @@ class ItemsController < ApplicationController
     # Parse the requested week (default: current week), then compute
     # adjacent weeks for prev/next navigation.
     if params[:week].present?
-      year, week = params[:week].split("-W").map(&:to_i)
-      @week_start = Date.commercial(year, week, 1)
+      @week_start = parse_week(params[:week])
     else
       @week_start = Date.today.beginning_of_week
     end
@@ -236,6 +235,18 @@ class ItemsController < ApplicationController
   end
 
   protected
+
+  # Parse an ISO week, like "2026-W51", into the date of its Monday. Some
+  # clients lowercase our URLs, so we accept "2026-w51" too.
+  def parse_week(value)
+    match = value.to_s.match(/\A(\d{4})-W(\d{1,2})\z/i)
+    year, week = match.captures.map(&:to_i) if match
+    unless match && Date.valid_commercial?(year, week, 1)
+      raise ActionController::BadRequest, "week must be like 2026-W51"
+    end
+
+    Date.commercial(year, week, 1)
+  end
 
   def item_params
     params.require(:item).permit(
