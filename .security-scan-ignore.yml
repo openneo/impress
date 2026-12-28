@@ -41,11 +41,6 @@ yarn_development:
   GHSA-c859-jr93-m5j4: >-
     minimatch: escape() output can match more or less than the literal input.
     Dev-only (typescript-eslint). Fixed only in minimatch 11.0.8 (major).
-  # eslint -> flat-cache -> rimraf's glob
-  GHSA-c6wh-w8c3-cv3g: >-
-    glob: absolute `ignore` patterns bypassed when root/cwd contains braces.
-    Dev-only (eslint's lint-cache cleanup, no attacker-controlled paths).
-    Fixed only in glob 14.0.6 (major, via an eslint upgrade).
 
 # Security news posts (by URL) we've already reviewed, so they stop being
 # reported while they're still inside the scan's lookback window.
